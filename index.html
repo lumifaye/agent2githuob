@@ -58,6 +58,13 @@
   .token-foot { display: flex; align-items: flex-start; gap: 7px; margin-top: 8px; font-size: 10px; line-height: 1.45; color: #858a81; }
   .token-foot svg { flex: 0 0 auto; margin-top: 1px; }
   .token-state { margin-top: 7px; font: 10px var(--mono); color: #67834e; min-height: 12px; }
+  .mode-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 4px; border: 1px solid #e1e2da; border-radius: 8px; background: #f7f8f3; }
+  .mode-switch label { min-width: 0; display: block; cursor: pointer; }
+  .mode-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .mode-switch span { display: block; border-radius: 5px; padding: 8px 4px; text-align: center; color: #777c73; font-size: 10px; line-height: 1.25; font-weight: 650; }
+  .mode-switch input:checked + span { color: #344b26; background: white; box-shadow: 0 1px 4px #20251f18; }
+  .mode-switch input:focus-visible + span { outline: 2px solid #8daf65; outline-offset: 2px; }
+  .github-mode { display: none; padding: 10px; border-radius: 6px; background: #eef4e8; color: #4e6738; font-size: 10px; line-height: 1.45; }
   .divider { height: 1px; background: var(--line); margin: 21px 0; }
   .slider-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; row-gap: 18px; }
   .slider { min-width: 0; }
@@ -145,6 +152,7 @@
             <div class="mode-switch" role="radiogroup" aria-label="Token handling">
               <label><input type="radio" name="token-mode" value="inline" checked><span>include in prompt</span></label>
               <label><input type="radio" name="token-mode" value="dropbox"><span>Dropbox reference</span></label>
+              <label><input type="radio" name="token-mode" value="github"><span>GitHub integration</span></label>
             </div>
             <div id="inline-mode">
               <div class="token-wrap">
@@ -157,6 +165,7 @@
               <input id="dropbox-path" type="text" placeholder="Private Dropbox path, e.g. /private/repo-token.txt" autocomplete="off" spellcheck="false">
               <div class="dropbox-warning"><strong>This page does not upload your token.</strong> Store it yourself in a private, access-limited Dropbox file, then enter its path here. Dropbox is file storage, not a secrets manager. Keep the file private: never enable “anyone with the link” or public web access, and don’t use a public share link. This can keep the token out of chat if Arena has authorized Dropbox access. When you’re done with the agent, delete this .txt file from Dropbox and revoke the GitHub token in GitHub settings.</div>
             </div>
+            <div id="github-mode" class="github-mode">The prompt will ask Arena to use its connected GitHub integration for this repository. No personal access token is included. Make sure the integration is connected and has the required repo access; if it isn’t, the agent should stop rather than ask you to paste a token.</div>
             <div class="token-state" id="token-state" aria-live="polite"></div>
           </div>
 
@@ -367,7 +376,9 @@
       $('report-tradeoffs').checked ? 'in the recap, mention notable trade-offs, assumptions, and checks run.' : 'keep the recap focused on the result and checks run.',
       tokenMode === 'dropbox'
         ? 'credential source: the private Dropbox file at ' + dropboxPath + '. retrieve it only through an authorized connected Dropbox integration, never through a public share link. the file must not be public or set to anyone-with-the-link. if access is unavailable, stop; do not ask me to paste the secret. never print, log, commit, or expose its contents.'
-        : 'use any provided GitHub credential only for this task and this repository. never print, log, commit, or expose it in output, source code, or diagnostics.',
+        : tokenMode === 'github'
+          ? 'use Arena’s connected GitHub integration for this repository. if the integration is unavailable or lacks access, stop and tell me; do not fall back to a pasted token. never expose credentials in output, source code, or diagnostics.'
+          : 'use any provided GitHub credential only for this task and this repository. never print, log, commit, or expose it in output, source code, or diagnostics.',
       'do not remind me to revoke the token or delete the Dropbox file; the website provides that cleanup reminder.',
       commit ? 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific message. do not push.' : 'do not commit or push; leave the finished changes ready for review.',
       '',
@@ -388,10 +399,15 @@
   Object.keys(sliders).forEach((id) => $(id).addEventListener('input', render));
   ['repo', 'task', 'commit', 'dropbox-path'].forEach((id) => $(id).addEventListener('input', render));
   document.querySelectorAll('input[name="token-mode"]').forEach((input) => input.addEventListener('change', () => {
-    const dropbox = document.querySelector('input[name="token-mode"]:checked').value === 'dropbox';
-    $('inline-mode').style.display = dropbox ? 'none' : 'block';
-    $('dropbox-mode').style.display = dropbox ? 'block' : 'none';
-    $('token-state').textContent = dropbox ? 'Dropbox reference mode: token is not included by this page' : ($('token').value ? '⚠ token will be included in the preview and copied prompt' : '');
+    const mode = document.querySelector('input[name="token-mode"]:checked').value;
+    $('inline-mode').style.display = mode === 'inline' ? 'block' : 'none';
+    $('dropbox-mode').style.display = mode === 'dropbox' ? 'block' : 'none';
+    $('github-mode').style.display = mode === 'github' ? 'block' : 'none';
+    $('token-state').textContent = mode === 'dropbox'
+      ? 'Dropbox reference mode: token is not included by this page'
+      : mode === 'github'
+        ? 'GitHub integration mode: no token is included by this page'
+        : ($('token').value ? '⚠ token will be included in the preview and copied prompt' : '');
     render();
   }));
   $('toggle-token').addEventListener('click', () => {
@@ -411,6 +427,7 @@
     const state = $('token-state');
     if (!value) state.textContent = '';
     else if (document.querySelector('input[name="token-mode"]:checked').value === 'dropbox') state.textContent = 'Dropbox reference mode: token is not included by this page';
+    else if (document.querySelector('input[name="token-mode"]:checked').value === 'github') state.textContent = 'GitHub integration mode: no token is included by this page';
     else if (/^(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})$/.test(value)) state.textContent = '⚠ token will be included in the preview and copied prompt';
     else state.textContent = '⚠ entered value will be included in the prompt; token format not checked';
     render();
