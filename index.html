@@ -80,6 +80,8 @@
   .range-ends { display: flex; justify-content: space-between; color: #a0a49b; font-size: 9px; margin-top: -1px; }
   .slider-hint { color: #92978e; font-size: 10px; line-height: 1.4; margin-top: 5px; min-height: 27px; }
   .commit-row { padding: 13px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfbf8; margin-top: 20px; }
+  .commit-row.is-disabled { opacity: .55; }
+  .switch input:disabled + span { cursor: not-allowed; background: #d9dbd5; }
   .commit-copy { display: flex; align-items: center; gap: 10px; }
   .commit-icon { width: 28px; height: 28px; display: grid; place-items: center; color: #547a32; background: #ebf4df; border-radius: 7px; }
   .commit-copy strong { display: block; font-size: 11px; margin-bottom: 3px; }
@@ -266,6 +268,10 @@
             <div class="commit-copy"><span class="commit-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M8 2 5.5 4.5M8 2l2.5 2.5M3 9v3a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>commit after every task</strong><span>small, clear commit on the current branch</span></div></div>
             <label class="switch" aria-label="Commit after every task"><input id="commit" type="checkbox" checked><span></span></label>
           </div>
+          <div class="commit-row" id="push-row">
+            <div class="commit-copy"><span class="commit-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3m0 0L4.5 6.5M8 3l3.5 3.5M3 10v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>push after every commit</strong><span>send the current branch to GitHub after checks pass</span></div></div>
+            <label class="switch" aria-label="Push after every commit"><input id="push" type="checkbox" checked><span></span></label>
+          </div>
         </div>
       </section>
 
@@ -314,7 +320,7 @@
           : value < 80
             ? 'give the interface personality through intentional color, typography, and a few purposeful details.'
             : 'make the interface distinctive and expressive, with a confident art direction that still serves the task.';
-    return 'VISUAL DIRECTION: ' + direction + ' VIBE-CODING CLICHÉS TO AVOID: generic AI SaaS layouts, gratuitous gradients or glassmorphism, neon accents everywhere, oversized rounded cards, random animation, inconsistent spacing or typography, decorative icons with no purpose, placeholder copy, and fake or non-working interactions. Make every visual choice coherent with this product and implement every visible control for real.';
+    return 'visual direction: ' + direction + ' vibe-coding clichés to avoid: generic ai saas layouts, gratuitous gradients or glassmorphism, neon accents everywhere, oversized rounded cards, random animation, inconsistent spacing or typography, decorative icons with no purpose, placeholder copy, and fake or non-working interactions. make every visual choice coherent with this product and implement every visible control for real.';
   };
   const commentText = (value) => {
     if (value < 15) return 'avoid comments unless something is genuinely non-obvious.';
@@ -335,7 +341,7 @@
     const task = $('task').value.trim() || '[describe the task]';
     const token = $('token').value.trim();
     const tokenMode = document.querySelector('input[name="token-mode"]:checked').value;
-    const dropboxPath = $('dropbox-path').value.trim() || '[private Dropbox file path]';
+    const dropboxPath = $('dropbox-path').value.trim() || '[private dropbox file path]';
     const value = (id) => +$(id).value;
     const commit = $('commit').checked;
     const architecture = value('architecture');
@@ -344,13 +350,20 @@
     const documentation = value('documentation');
     const responsive = value('responsive');
     const security = value('security');
+    const push = $('push').checked;
     const lines = [
-      'hey — please work on this repository: ' + repo + '.',
+      'hey, please work on this repository: ' + repo + '.',
+      '',
+      '## standing style priorities for every prompt',
+      'unless my task explicitly says otherwise, write all newly authored prose in lowercase. this includes readme and markdown text, headings, comments, user-facing copy, and new commit messages. do not rewrite unrelated existing content just to change its case. preserve exact casing for code identifiers, api names, filenames, paths, commands, urls, repository references, credentials, and quoted text when changing it could break behavior.',
+      'do not use em-dashes. use a comma or period instead unless i explicitly request an em-dash.',
+      'sound like a thoughtful teammate: natural, direct, warm, and specific. use plain words and contractions where they fit. avoid canned assistant phrases, filler, exaggerated claims, stiff formality, and robotic status updates. keep the recap short and honest. never claim to be human.',
       '',
       '## before changing anything',
-      '1. inspect the repository structure, read its README and any agent/contributor instructions, and check the current branch and working tree.',
+      '1. inspect the repository structure, read its readme and any agent/contributor instructions, and check the current branch and working tree.',
       '2. identify the relevant files, existing conventions, framework, package manager, available scripts, and tests. don’t guess at commands or invent project structure.',
       '3. briefly reason from the existing implementation, then make the smallest complete change that meets the request. preserve unrelated user changes and don’t overwrite work you didn’t create.',
+      'workspace storage is temporary and limited to about 128 mb. do not treat local workspace files as the durable copy of this repository. keep local use to active edits and checks, avoid storing bulky build outputs, caches, or datasets, and use ignore rules for generated files. treat the github repository as the durable home for source and requested project artifacts. commit and push according to the selected options, but never push secrets, credentials, or unrequested generated bulk.',
       '',
       '## implementation standards',
       'follow the project’s established patterns and naming. write straightforward, idiomatic code that fits the surrounding codebase; avoid generic boilerplate, unnecessary abstractions, unexplained magic values, and filler comments.',
@@ -361,33 +374,40 @@
       errors < 20 ? 'handle the expected success path and essential failures without adding defensive noise.' : errors < 45 ? 'handle likely failure cases with clear, useful behavior.' : errors < 75 ? 'cover invalid input, expected failures, and important edge cases; keep errors actionable.' : 'treat failure paths carefully: validate inputs, handle edge cases, avoid leaking sensitive details, and keep error behavior consistent.',
       security < 20 ? 'follow standard secure coding practices and avoid exposing secrets.' : security < 45 ? 'review changed code for input handling, permissions, and accidental secret exposure.' : security < 75 ? 'give security-sensitive paths extra care: validate inputs, enforce least privilege, and avoid logging secrets.' : 'do a focused security pass on the change, including trust boundaries, authorization, validation, secret handling, and unsafe defaults.',
       'keep performance appropriate to the task. avoid premature optimization, but don’t add obvious repeated work, oversized assets, or needless network requests.',
-      'accessibility: preserve semantic structure and keyboard operation; provide labels, visible focus, and readable contrast for changed UI.',
-      responsive < 20 ? 'preserve the existing responsive behavior; don’t introduce layout regressions.' : responsive < 45 ? 'check that changed layouts remain usable at narrow and wide viewport sizes.' : responsive < 75 ? 'make changed UI work well on mobile and desktop, including long content and touch targets.' : 'review narrow, medium, and wide layouts; handle overflow, touch targets, and reduced-motion preferences where relevant.',
-      documentation < 20 ? 'avoid documentation changes unless the request requires them.' : documentation < 45 ? 'update user-facing docs only when the behavior or setup changes.' : documentation < 75 ? 'keep relevant README/help text in sync if usage or behavior changes.' : 'add concise, task-relevant documentation for new behavior, setup, and notable limitations.',
+      'accessibility: preserve semantic structure and keyboard operation; provide labels, visible focus, and readable contrast for changed ui.',
+      responsive < 20 ? 'preserve the existing responsive behavior; don’t introduce layout regressions.' : responsive < 45 ? 'check that changed layouts remain usable at narrow and wide viewport sizes.' : responsive < 75 ? 'make changed ui work well on mobile and desktop, including long content and touch targets.' : 'review narrow, medium, and wide layouts; handle overflow, touch targets, and reduced-motion preferences where relevant.',
+      documentation < 20 ? 'avoid documentation changes unless the request requires them.' : documentation < 45 ? 'update user-facing docs only when the behavior or setup changes.' : documentation < 75 ? 'keep relevant readme/help text in sync if usage or behavior changes.' : 'add concise, task-relevant documentation for new behavior, setup, and notable limitations.',
       '',
       '## task',
       task,
       '',
       '## verification and finish',
       value('testing') < 20 ? 'run a quick, relevant smoke check and report what you could not validate.' : value('testing') < 45 ? 'run the existing tests or checks most relevant to the change; add a focused test if the behavior needs it.' : value('testing') < 75 ? 'run relevant tests, lint, and build checks that the repository already provides; add or update focused tests for important behavior and edge cases.' : 'validate thoroughly with the relevant test suite, lint, and build checks; cover meaningful edge cases and report any unavailable checks.',
-      'inspect the final diff for accidental files, unrelated edits, debug output, secrets, and incomplete TODOs. fix regressions caused by this change.',
-      $('no-placeholders').checked ? 'don’t leave fake controls, dead buttons, placeholder content, or TODO stubs in the delivered change.' : 'if a feature cannot be completed, say so clearly rather than implying a placeholder works.',
+      'inspect the final diff for accidental files, unrelated edits, debug output, secrets, and incomplete todos. fix regressions caused by this change.',
+      $('no-placeholders').checked ? 'don’t leave fake controls, dead buttons, placeholder content, or todo stubs in the delivered change.' : 'if a feature cannot be completed, say so clearly rather than implying a placeholder works.',
       $('update-docs').checked ? 'update relevant docs if user-visible behavior or setup changed; don’t add docs just to restate the code.' : 'leave documentation untouched unless the task explicitly requires it.',
       $('report-tradeoffs').checked ? 'in the recap, mention notable trade-offs, assumptions, and checks run.' : 'keep the recap focused on the result and checks run.',
       tokenMode === 'dropbox'
         ? 'credential source: the private Dropbox file at ' + dropboxPath + '. retrieve it only through an authorized connected Dropbox integration, never through a public share link. the file must not be public or set to anyone-with-the-link. if access is unavailable, stop; do not ask me to paste the secret. never print, log, commit, or expose its contents.'
         : tokenMode === 'github'
-          ? 'use Arena’s connected GitHub integration for this repository. if the integration is unavailable or lacks access, stop and tell me; do not fall back to a pasted token. never expose credentials in output, source code, or diagnostics.'
-          : 'use any provided GitHub credential only for this task and this repository. never print, log, commit, or expose it in output, source code, or diagnostics.',
-      'do not remind me to revoke the token or delete the Dropbox file; the website provides that cleanup reminder.',
-      commit ? 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific message. do not push.' : 'do not commit or push; leave the finished changes ready for review.',
+          ? 'use arena’s connected github integration for this repository. if the integration is unavailable or lacks access, stop and tell me; do not fall back to a pasted token. never expose credentials in output, source code, or diagnostics.'
+          : 'use any provided github credential only for this task and this repository. never print, log, commit, or expose it in output, source code, or diagnostics.',
+      'do not remind me to revoke the token or delete the dropbox file; the website provides that cleanup reminder.',
+      commit
+        ? push
+          ? 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message, then push that commit to the same github branch. push after every commit, never force-push, and stop to report any push rejection or conflict instead of overwriting remote work.'
+          : 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message. do not push.'
+        : 'do not commit or push; leave the finished changes ready for review.',
       '',
       'when finished, give me a short, plain-language recap: what changed, which checks ran, and anything still blocked.'
     ];
-    if (token && tokenMode === 'inline') lines.splice(9, 0, 'temporary GitHub token (sensitive; use only for this task): ' + token);
+    if (token && tokenMode === 'inline') lines.splice(9, 0, 'temporary github token (sensitive; use only for this task): ' + token);
     return lines.join('\n');
   };
   const render = () => {
+    const canPush = $('commit').checked;
+    $('push').disabled = !canPush;
+    $('push-row').classList.toggle('is-disabled', !canPush);
     Object.entries(sliders).forEach(([id, config]) => {
       const input = $(id);
       const value = +input.value;
@@ -397,7 +417,7 @@
     $('prompt').textContent = makePrompt();
   };
   Object.keys(sliders).forEach((id) => $(id).addEventListener('input', render));
-  ['repo', 'task', 'commit', 'dropbox-path'].forEach((id) => $(id).addEventListener('input', render));
+  ['repo', 'task', 'commit', 'push', 'dropbox-path'].forEach((id) => $(id).addEventListener('input', render));
   document.querySelectorAll('input[name="token-mode"]').forEach((input) => input.addEventListener('change', () => {
     const mode = document.querySelector('input[name="token-mode"]:checked').value;
     $('inline-mode').style.display = mode === 'inline' ? 'block' : 'none';
