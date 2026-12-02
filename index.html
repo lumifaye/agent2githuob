@@ -139,7 +139,7 @@
 
     <div class="workspace">
       <section class="card" aria-labelledby="setup-heading">
-        <div class="card-head"><div class="card-title" id="setup-heading"><span class="step">01</span> set up your run</div><span class="tiny-note">all fields stay local</span></div>
+        <div class="card-head"><div class="card-title" id="setup-heading"><span class="step">01</span> set up your run</div><span class="tiny-note">settings save on copy, credentials don’t</span></div>
         <div class="card-body">
           <div class="field">
             <div class="label-row"><label for="repo">github repo</label><span class="tiny-note">url or owner/name</span></div>
@@ -161,7 +161,7 @@
                 <input id="token" type="password" placeholder="ghp_••••••••••••••••••••" autocomplete="off" spellcheck="false" aria-describedby="token-help">
                 <div class="token-actions"><button id="toggle-token" class="text-btn" type="button">show</button><button id="clear-token" class="text-btn" type="button">clear</button></div>
               </div>
-              <div id="token-help" class="token-foot" style="color:#9a633d"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V4.8a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Inline mode puts the secret in the prompt preview and clipboard. It may remain in chat history; revoke it yourself immediately after use. This page cannot revoke it.</span></div>
+              <div id="token-help" class="token-foot" style="color:#9a633d"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V4.8a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Inline mode puts the secret in the prompt preview and clipboard. It may remain in chat history; revoke it yourself immediately after use. This page cannot revoke it. Preference settings save on copy, but the token and Dropbox path are never saved by this page.</span></div>
             </div>
             <div id="dropbox-mode" class="dropbox-mode">
               <input id="dropbox-path" type="text" placeholder="Private Dropbox path, e.g. /private/repo-token.txt" autocomplete="off" spellcheck="false">
@@ -269,6 +269,7 @@
             <label class="check-option"><input id="update-docs" type="checkbox" checked> update docs when behavior changes</label>
             <label class="check-option"><input id="report-tradeoffs" type="checkbox" checked> call out notable trade-offs</label>
             <label class="check-option"><input id="no-placeholders" type="checkbox" checked> no fake controls or TODO stubs</label>
+            <label class="check-option" title="May publish incomplete work when push-after-commit is enabled"><input id="commit-often" type="checkbox"> commit after each file edit</label>
           </div>
           <div class="commit-row">
             <div class="commit-copy"><span class="commit-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M8 2 5.5 4.5M8 2l2.5 2.5M3 9v3a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>commit after every task</strong><span>small, clear commit on the current branch</span></div></div>
@@ -365,6 +366,16 @@
     const responsive = value('responsive');
     const security = value('security');
     const push = $('push').checked;
+    const commitOften = $('commit-often').checked;
+    const commitPolicy = !commit
+      ? 'do not commit or push; leave the finished changes ready for review.'
+      : commitOften
+        ? push
+          ? 'after each file is fully edited and its relevant checks pass, make a separate, focused, lowercase commit for that file and push it immediately to the same github branch. do not commit known-broken or incomplete work, include unrelated files, or force-push. if a push is rejected, stop and report it. after final validation, commit and push any remaining changed files without making an empty commit.'
+          : 'after each file is fully edited and its relevant checks pass, make a separate, focused, lowercase commit for that file. do not commit known-broken or incomplete work or include unrelated files. do not push. after final validation, commit any remaining changed files without making an empty commit.'
+        : push
+          ? 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message, then push that commit to the same github branch. push after every commit, never force-push, and stop to report any push rejection or conflict instead of overwriting remote work.'
+          : 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message. do not push.';
     const lines = [
       'hey, please work on this repository: ' + repo + '.',
       '',
@@ -408,32 +419,50 @@
           ? 'use arena’s connected github integration for this repository. if the integration is unavailable or lacks access, stop and tell me; do not fall back to a pasted token. never expose credentials in output, source code, or diagnostics.'
           : 'use any provided github credential only for this task and this repository. never print, log, commit, or expose it in output, source code, or diagnostics.',
       'do not remind me to revoke the token or delete the dropbox file; the website provides that cleanup reminder.',
-      commit
-        ? push
-          ? 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message, then push that commit to the same github branch. push after every commit, never force-push, and stop to report any push rejection or conflict instead of overwriting remote work.'
-          : 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message. do not push.'
-        : 'do not commit or push; leave the finished changes ready for review.',
+      commitPolicy,
       '',
       'when finished, give me a short, plain-language recap: what changed, which checks ran, and anything still blocked.'
     ];
     if (token && tokenMode === 'inline') lines.splice(9, 0, 'temporary github token (sensitive; use only for this task): ' + token);
     return lines.join('\n');
   };
-  const render = () => {
-    const canPush = $('commit').checked;
-    $('push').disabled = !canPush;
-    $('push-row').classList.toggle('is-disabled', !canPush);
-    Object.entries(sliders).forEach(([id, config]) => {
-      const input = $(id);
-      const value = +input.value;
-      $(config.out).textContent = selectedName(value, config.names);
-      input.style.setProperty('--fill', `${value}%`);
-    });
-    $('prompt').textContent = makePrompt();
+  const preferenceKey = 'patchwork.options.v1';
+  const preferenceIds = [...Object.keys(sliders), 'commit', 'push', 'commit-often', 'update-docs', 'report-tradeoffs', 'no-placeholders'];
+  const loadOptions = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(preferenceKey) || '{}');
+      preferenceIds.forEach((id) => {
+        if (!(id in saved)) return;
+        const control = $(id);
+        if (control.type === 'range') {
+          const number = Number(saved[id]);
+          if (Number.isFinite(number)) control.value = String(Math.max(Number(control.min), Math.min(Number(control.max), number)));
+        } else if (control.type === 'checkbox' && typeof saved[id] === 'boolean') {
+          control.checked = saved[id];
+        }
+      });
+      if (['inline', 'dropbox', 'github'].includes(saved.tokenMode)) {
+        document.querySelectorAll('input[name="token-mode"]').forEach((radio) => { radio.checked = radio.value === saved.tokenMode; });
+      }
+    } catch (error) {
+      // storage can be unavailable in private browsing or file:// contexts
+    }
   };
-  Object.keys(sliders).forEach((id) => $(id).addEventListener('input', render));
-  ['repo', 'task', 'commit', 'push', 'dropbox-path'].forEach((id) => $(id).addEventListener('input', render));
-  document.querySelectorAll('input[name="token-mode"]').forEach((input) => input.addEventListener('change', () => {
+  const saveOptions = () => {
+    const saved = {};
+    preferenceIds.forEach((id) => {
+      const control = $(id);
+      saved[id] = control.type === 'checkbox' ? control.checked : control.value;
+    });
+    saved.tokenMode = document.querySelector('input[name="token-mode"]:checked').value;
+    try {
+      localStorage.setItem(preferenceKey, JSON.stringify(saved));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+  const syncTokenMode = () => {
     const mode = document.querySelector('input[name="token-mode"]:checked').value;
     $('inline-mode').style.display = mode === 'inline' ? 'block' : 'none';
     $('dropbox-mode').style.display = mode === 'dropbox' ? 'block' : 'none';
@@ -443,6 +472,25 @@
       : mode === 'github'
         ? 'GitHub integration mode: no token is included by this page'
         : ($('token').value ? '⚠ token will be included in the preview and copied prompt' : '');
+  };
+  const render = () => {
+    const canPush = $('commit').checked;
+    $('push').disabled = !canPush;
+    $('push-row').classList.toggle('is-disabled', !canPush);
+    $('commit-often').disabled = !canPush;
+    Object.entries(sliders).forEach(([id, config]) => {
+      const input = $(id);
+      const value = +input.value;
+      $(config.out).textContent = selectedName(value, config.names);
+      input.style.setProperty('--fill', `${value}%`);
+    });
+    $('prompt').textContent = makePrompt();
+  };
+  loadOptions();
+  Object.keys(sliders).forEach((id) => $(id).addEventListener('input', render));
+  ['repo', 'task', 'commit', 'push', 'commit-often', 'dropbox-path'].forEach((id) => $(id).addEventListener('input', render));
+  document.querySelectorAll('input[name="token-mode"]').forEach((input) => input.addEventListener('change', () => {
+    syncTokenMode();
     render();
   }));
   $('toggle-token').addEventListener('click', () => {
@@ -469,18 +517,20 @@
   });
   $('copy').addEventListener('click', async () => {
     const buttonLabel = $('copy-label');
+    const optionsSaved = saveOptions();
     try {
       await navigator.clipboard.writeText($('prompt').textContent);
-      buttonLabel.textContent = 'copied';
+      buttonLabel.textContent = optionsSaved ? 'copied + options saved' : 'copied, settings not saved';
     } catch (error) {
       const range = document.createRange();
       range.selectNodeContents($('prompt'));
       const selection = window.getSelection();
       selection.removeAllRanges(); selection.addRange(range);
-      buttonLabel.textContent = 'select + copy';
+      buttonLabel.textContent = optionsSaved ? 'select + copy, options saved' : 'select + copy, settings not saved';
     }
-    window.setTimeout(() => buttonLabel.textContent = 'copy prompt', 1800);
+    window.setTimeout(() => buttonLabel.textContent = 'copy prompt', 2400);
   });
+  syncTokenMode();
   render();
 })();
 </script>
