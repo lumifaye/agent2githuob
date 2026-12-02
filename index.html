@@ -181,6 +181,12 @@
               <div class="slider-hint">How expressive and polished the interface should feel.</div>
             </div>
             <div class="slider">
+              <div class="label-row"><label class="slider-label" for="human-made">human-made feel</label><output class="slider-value" id="human-made-out">natural</output></div>
+              <input id="human-made" type="range" min="0" max="100" value="62" aria-label="Human-made feel">
+              <div class="range-ends"><span>plain + direct</span><span>thoughtfully crafted</span></div>
+              <div class="slider-hint">Tune how tailored, natural, and hand-finished the work feels.</div>
+            </div>
+            <div class="slider">
               <div class="label-row"><label class="slider-label" for="comments">comment frequency</label><output class="slider-value" id="comments-out">light</output></div>
               <input id="comments" type="range" min="0" max="100" value="26" aria-label="Comment frequency">
               <div class="range-ends"><span>almost none</span><span>explain more</span></div>
@@ -295,6 +301,7 @@
   const $ = (id) => document.getElementById(id);
   const sliders = {
     'ui-vibe': { out: 'ui-vibe-out', names: ['minimal', 'understated', 'balanced', 'expressive', 'full vibes'] },
+    'human-made': { out: 'human-made-out', names: ['plain', 'straightforward', 'natural', 'crafted', 'hand-finished'] },
     comments: { out: 'comments-out', names: ['almost none', 'very light', 'light', 'some', 'frequent'] },
     brevity: { out: 'brevity-out', names: ['ultra short', 'short', 'short', 'medium', 'detailed'] },
     initiative: { out: 'initiative-out', names: ['ask first', 'careful', 'steady', 'proactive', 'take the lead'] },
@@ -321,6 +328,13 @@
             ? 'give the interface personality through intentional color, typography, and a few purposeful details.'
             : 'make the interface distinctive and expressive, with a confident art direction that still serves the task.';
     return 'visual direction: ' + direction + ' vibe-coding clichés to avoid: generic ai saas layouts, gratuitous gradients or glassmorphism, neon accents everywhere, oversized rounded cards, random animation, inconsistent spacing or typography, decorative icons with no purpose, placeholder copy, and fake or non-working interactions. make every visual choice coherent with this product and implement every visible control for real.';
+  };
+  const humanMadeText = (value) => {
+    if (value < 20) return 'keep the solution plain and direct, with only the details the task needs.';
+    if (value < 40) return 'prefer clear, natural wording and simple code over canned or overly polished output.';
+    if (value < 60) return 'make the result feel specific to this repository: use its conventions, concrete language, and a few intentional details.';
+    if (value < 80) return 'give the work a thoughtful, hand-finished feel through context-aware choices, natural wording, and careful small details, without adding ornament for its own sake.';
+    return 'make the result feel distinctly crafted for this project: be observant about its existing character, choose details with purpose, and avoid generic templates or stock phrasing. do not claim human authorship or misrepresent how the work was made.';
   };
   const commentText = (value) => {
     if (value < 15) return 'avoid comments unless something is genuinely non-obvious.';
@@ -368,6 +382,7 @@
       '## implementation standards',
       'follow the project’s established patterns and naming. write straightforward, idiomatic code that fits the surrounding codebase; avoid generic boilerplate, unnecessary abstractions, unexplained magic values, and filler comments.',
       vibeText(value('ui-vibe')),
+      humanMadeText(value('human-made')),
       commentText(value('comments')),
       architecture < 20 ? 'keep the patch minimal: change only what is necessary and avoid refactoring.' : architecture < 45 ? 'prefer a small, direct implementation; extract helpers only when they improve clarity.' : architecture < 75 ? 'use clear boundaries and reusable pieces where the repository already follows that pattern.' : 'design for reuse where it genuinely helps, but don’t build a framework for a one-off requirement.',
       dependencies < 20 ? 'do not add dependencies. use what the repository already has.' : dependencies < 45 ? 'avoid new dependencies; add one only if the existing stack cannot reasonably solve the task.' : dependencies < 75 ? 'a new dependency is acceptable only when it is maintained, necessary, and lighter than a sound existing option.' : 'you may consider a well-maintained dependency when it materially simplifies the solution; explain why it is needed.',
