@@ -155,7 +155,7 @@
             </div>
             <div id="dropbox-mode" class="dropbox-mode">
               <input id="dropbox-path" type="text" placeholder="Private Dropbox path, e.g. /private/repo-token.txt" autocomplete="off" spellcheck="false">
-              <div class="dropbox-warning"><strong>This page does not upload your token.</strong> Store it yourself in a private, access-limited Dropbox file, then enter its path here. Dropbox is file storage, not a secrets manager, so this is not guaranteed secure. It can keep the token out of chat if the file is private; check sharing permissions and revoke the GitHub token after use. The prompt will ask Arena to retrieve it only if Dropbox access is connected and authorized.</div>
+              <div class="dropbox-warning"><strong>This page does not upload your token.</strong> Store it yourself in a private, access-limited Dropbox file, then enter its path here. Dropbox is file storage, not a secrets manager. Keep the file private: never enable “anyone with the link” or public web access, and don’t use a public share link. This can keep the token out of chat if Arena has authorized Dropbox access. When you’re done with the agent, delete this .txt file from Dropbox and revoke the GitHub token in GitHub settings.</div>
             </div>
             <div class="token-state" id="token-state" aria-live="polite"></div>
           </div>
@@ -211,6 +211,47 @@
               <div class="range-ends"><span>keep it simple</span><span>optimize more</span></div>
               <div class="slider-hint">Balance straightforward code with performance work.</div>
             </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="architecture">architecture</label><output class="slider-value" id="architecture-out">small changes</output></div>
+              <input id="architecture" type="range" min="0" max="100" value="30" aria-label="Architecture preference">
+              <div class="range-ends"><span>minimal patch</span><span>reusable design</span></div>
+              <div class="slider-hint">Favor a tiny patch or invest in reusable structure.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="dependencies">new dependencies</label><output class="slider-value" id="dependencies-out">avoid</output></div>
+              <input id="dependencies" type="range" min="0" max="100" value="18" aria-label="New dependency appetite">
+              <div class="range-ends"><span>avoid</span><span>okay if useful</span></div>
+              <div class="slider-hint">Set the bar for introducing packages or tools.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="errors">error handling</label><output class="slider-value" id="errors-out">practical</output></div>
+              <input id="errors" type="range" min="0" max="100" value="57" aria-label="Error handling depth">
+              <div class="range-ends"><span>essentials</span><span>robust paths</span></div>
+              <div class="slider-hint">How thoroughly to handle failures and edge cases.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="documentation">documentation</label><output class="slider-value" id="documentation-out">as needed</output></div>
+              <input id="documentation" type="range" min="0" max="100" value="42" aria-label="Documentation detail">
+              <div class="range-ends"><span>only if needed</span><span>document more</span></div>
+              <div class="slider-hint">Keep docs in sync without adding filler.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="responsive">responsive design</label><output class="slider-value" id="responsive-out">mobile too</output></div>
+              <input id="responsive" type="range" min="0" max="100" value="62" aria-label="Responsive design priority">
+              <div class="range-ends"><span>existing layout</span><span>all screen sizes</span></div>
+              <div class="slider-hint">How much to validate small screens and layout changes.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="security">security review</label><output class="slider-value" id="security-out">standard</output></div>
+              <input id="security" type="range" min="0" max="100" value="60" aria-label="Security review depth">
+              <div class="range-ends"><span>standard care</span><span>extra scrutiny</span></div>
+              <div class="slider-hint">Tune how deeply to inspect security-sensitive paths.</div>
+            </div>
+          </div>
+          <div class="option-row" aria-label="Extra instructions">
+            <label class="check-option"><input id="update-docs" type="checkbox" checked> update docs when behavior changes</label>
+            <label class="check-option"><input id="report-tradeoffs" type="checkbox" checked> call out notable trade-offs</label>
+            <label class="check-option"><input id="no-placeholders" type="checkbox" checked> no fake controls or TODO stubs</label>
           </div>
           <div class="commit-row">
             <div class="commit-copy"><span class="commit-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M8 2 5.5 4.5M8 2l2.5 2.5M3 9v3a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>commit after every task</strong><span>small, clear commit on the current branch</span></div></div>
@@ -227,7 +268,7 @@
             <pre id="prompt" aria-live="polite"></pre>
           </div>
           <div class="preview-foot"><small>Ready to paste into your Arena AI agent.<br>Update any setting to refresh the brief.</small><button id="copy" class="copy-btn" type="button"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5" y="5" width="8" height="9" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H4a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 4 12h1" stroke="currentColor" stroke-width="1.4"/></svg><span id="copy-label">copy prompt</span></button></div>
-          <div class="bottom-note"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.7 13.2 4v3.5c0 3.1-2.1 5.5-5.2 6.8-3.1-1.3-5.2-3.7-5.2-6.8V4L8 1.7Z" stroke="currentColor" stroke-width="1.3"/><path d="m5.8 7.8 1.5 1.5 3-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong style="color:#dbe6d1;font-weight:600">token reminder:</strong> if you entered a token, it’s part of this prompt and may remain in chat history. Revoke it yourself immediately when the agent finishes; the prompt can only remind you, not revoke credentials.</span></div>
+          <div class="bottom-note"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.7 13.2 4v3.5c0 3.1-2.1 5.5-5.2 6.8-3.1-1.3-5.2-3.7-5.2-6.8V4L8 1.7Z" stroke="currentColor" stroke-width="1.3"/><path d="m5.8 7.8 1.5 1.5 3-3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong style="color:#dbe6d1;font-weight:600">when you’re done with the agent:</strong> revoke the GitHub token in GitHub settings. If you used Dropbox mode, delete the token .txt file from Dropbox too. This website can’t revoke tokens or delete files for you.</span></div>
         </div>
       </section>
     </div>
@@ -245,15 +286,26 @@
     testing: { out: 'testing-out', names: ['smoke only', 'basic', 'solid', 'thorough', 'deep'] },
     scope: { out: 'scope-out', names: ['tight', 'focused', 'focused', 'some cleanup', 'broader'] },
     accessibility: { out: 'accessibility-out', names: ['basics', 'consider', 'built in', 'prioritize', 'high priority'] },
-    performance: { out: 'performance-out', names: ['simple', 'sensible', 'sensible', 'optimize', 'high focus'] }
+    performance: { out: 'performance-out', names: ['simple', 'sensible', 'sensible', 'optimize', 'high focus'] },
+    architecture: { out: 'architecture-out', names: ['minimal', 'small changes', 'small changes', 'modular', 'reusable'] },
+    dependencies: { out: 'dependencies-out', names: ['avoid', 'avoid', 'avoid', 'selective', 'open to it'] },
+    errors: { out: 'errors-out', names: ['essentials', 'basic', 'practical', 'robust', 'thorough'] },
+    documentation: { out: 'documentation-out', names: ['minimal', 'as needed', 'as needed', 'helpful', 'detailed'] },
+    responsive: { out: 'responsive-out', names: ['existing', 'basic', 'mobile too', 'responsive', 'all screens'] },
+    security: { out: 'security-out', names: ['standard', 'standard', 'standard', 'careful', 'deep review'] }
   };
   const selectedName = (value, names) => names[Math.min(names.length - 1, Math.floor(Number(value) / 21))];
   const vibeText = (value) => {
-    if (value < 20) return 'keep the ui plain, familiar, and practical.';
-    if (value < 40) return 'keep the ui clean and restrained, with a little polish.';
-    if (value < 60) return 'make the ui feel considered and modern, without overdoing it.';
-    if (value < 80) return 'give the ui some personality: thoughtful color, detail, and motion where it helps.';
-    return 'lean into a playful, distinctive ui with confident visual details; keep it usable.';
+    const direction = value < 20
+      ? 'keep the visual language plain, quiet, and functional.'
+      : value < 40
+        ? 'use a clean, restrained visual language with a little polish.'
+        : value < 60
+          ? 'make the interface feel considered and modern, with a clear visual hierarchy.'
+          : value < 80
+            ? 'give the interface personality through intentional color, typography, and a few purposeful details.'
+            : 'make the interface distinctive and expressive, with a confident art direction that still serves the task.';
+    return 'VISUAL DIRECTION: ' + direction + ' VIBE-CODING CLICHÉS TO AVOID: generic AI SaaS layouts, gratuitous gradients or glassmorphism, neon accents everywhere, oversized rounded cards, random animation, inconsistent spacing or typography, decorative icons with no purpose, placeholder copy, and fake or non-working interactions. Make every visual choice coherent with this product and implement every visible control for real.';
   };
   const commentText = (value) => {
     if (value < 15) return 'avoid comments unless something is genuinely non-obvious.';
@@ -270,49 +322,58 @@
     return 'take ownership of the task and handle sensible details without waiting; flag blockers and risky choices.';
   };
   const makePrompt = () => {
-    const repo = $('repo').value.trim();
+    const repo = $('repo').value.trim() || '[owner/repo]';
     const task = $('task').value.trim() || '[describe the task]';
     const token = $('token').value.trim();
     const tokenMode = document.querySelector('input[name="token-mode"]:checked').value;
     const dropboxPath = $('dropbox-path').value.trim() || '[private Dropbox file path]';
-    const uiValue = +$('ui-vibe').value;
-    const commentValue = +$('comments').value;
-    const brevityValue = +$('brevity').value;
-    const initiativeValue = +$('initiative').value;
-    const testingValue = +$('testing').value;
-    const scopeValue = +$('scope').value;
-    const accessibilityValue = +$('accessibility').value;
-    const performanceValue = +$('performance').value;
+    const value = (id) => +$(id).value;
     const commit = $('commit').checked;
+    const architecture = value('architecture');
+    const dependencies = value('dependencies');
+    const errors = value('errors');
+    const documentation = value('documentation');
+    const responsive = value('responsive');
+    const security = value('security');
     const lines = [
-      'hey — please take care of this in ' + (repo || '[owner/repo]') + '.',
+      'hey — please work on this repository: ' + repo + '.',
       '',
-      'first, take a quick look at the existing code and follow the repo’s patterns. keep the change focused, idiomatic, and easy to maintain. skip generic filler and unnecessary abstractions; don’t try to disguise authorship.',
-      vibeText(uiValue),
-      commentText(commentValue),
-      'keep your update ' + (brevityValue < 18 ? 'very short' : brevityValue < 42 ? 'short' : brevityValue < 66 ? 'clear and fairly concise' : brevityValue < 86 ? 'clear, with enough detail to follow your choices' : 'thorough but easy to scan') + '.',
-      initiativeText(initiativeValue),
-      testingValue < 20 ? 'run the quickest relevant smoke checks; avoid adding tests unless needed.' : testingValue < 45 ? 'run relevant existing tests and add a focused test if the change needs one.' : testingValue < 75 ? 'run relevant tests and add coverage for important behavior and edge cases.' : 'validate thoroughly: cover edge cases, run the relevant suite, and report any limits.',
-      scopeValue < 25 ? 'stay strictly within the requested task; skip unrelated cleanup.' : scopeValue < 55 ? 'keep scope tight and avoid drive-by refactors.' : scopeValue < 82 ? 'include small adjacent improvements only when they directly support the task.' : 'you may make nearby cleanup improvements when they clearly help; call them out in the recap.',
-      accessibilityValue < 25 ? 'meet basic accessibility expectations for changed UI.' : accessibilityValue < 55 ? 'check keyboard use, labels, and readable contrast in changed UI.' : accessibilityValue < 82 ? 'prioritize keyboard access, semantic markup, labels, focus states, and contrast.' : 'give accessibility extra attention; review keyboard and screen-reader flow, semantics, focus, and contrast.',
-      performanceValue < 25 ? 'prefer the simplest clear implementation; avoid premature optimization.' : performanceValue < 55 ? 'keep performance sensible without adding complexity.' : performanceValue < 82 ? 'watch for avoidable work, heavy assets, or unnecessary re-renders.' : 'prioritize performance; look for measurable bottlenecks and keep solutions maintainable.',
+      '## before changing anything',
+      '1. inspect the repository structure, read its README and any agent/contributor instructions, and check the current branch and working tree.',
+      '2. identify the relevant files, existing conventions, framework, package manager, available scripts, and tests. don’t guess at commands or invent project structure.',
+      '3. briefly reason from the existing implementation, then make the smallest complete change that meets the request. preserve unrelated user changes and don’t overwrite work you didn’t create.',
       '',
+      '## implementation standards',
+      'follow the project’s established patterns and naming. write straightforward, idiomatic code that fits the surrounding codebase; avoid generic boilerplate, unnecessary abstractions, unexplained magic values, and filler comments.',
+      vibeText(value('ui-vibe')),
+      commentText(value('comments')),
+      architecture < 20 ? 'keep the patch minimal: change only what is necessary and avoid refactoring.' : architecture < 45 ? 'prefer a small, direct implementation; extract helpers only when they improve clarity.' : architecture < 75 ? 'use clear boundaries and reusable pieces where the repository already follows that pattern.' : 'design for reuse where it genuinely helps, but don’t build a framework for a one-off requirement.',
+      dependencies < 20 ? 'do not add dependencies. use what the repository already has.' : dependencies < 45 ? 'avoid new dependencies; add one only if the existing stack cannot reasonably solve the task.' : dependencies < 75 ? 'a new dependency is acceptable only when it is maintained, necessary, and lighter than a sound existing option.' : 'you may consider a well-maintained dependency when it materially simplifies the solution; explain why it is needed.',
+      errors < 20 ? 'handle the expected success path and essential failures without adding defensive noise.' : errors < 45 ? 'handle likely failure cases with clear, useful behavior.' : errors < 75 ? 'cover invalid input, expected failures, and important edge cases; keep errors actionable.' : 'treat failure paths carefully: validate inputs, handle edge cases, avoid leaking sensitive details, and keep error behavior consistent.',
+      security < 20 ? 'follow standard secure coding practices and avoid exposing secrets.' : security < 45 ? 'review changed code for input handling, permissions, and accidental secret exposure.' : security < 75 ? 'give security-sensitive paths extra care: validate inputs, enforce least privilege, and avoid logging secrets.' : 'do a focused security pass on the change, including trust boundaries, authorization, validation, secret handling, and unsafe defaults.',
+      'keep performance appropriate to the task. avoid premature optimization, but don’t add obvious repeated work, oversized assets, or needless network requests.',
+      'accessibility: preserve semantic structure and keyboard operation; provide labels, visible focus, and readable contrast for changed UI.',
+      responsive < 20 ? 'preserve the existing responsive behavior; don’t introduce layout regressions.' : responsive < 45 ? 'check that changed layouts remain usable at narrow and wide viewport sizes.' : responsive < 75 ? 'make changed UI work well on mobile and desktop, including long content and touch targets.' : 'review narrow, medium, and wide layouts; handle overflow, touch targets, and reduced-motion preferences where relevant.',
+      documentation < 20 ? 'avoid documentation changes unless the request requires them.' : documentation < 45 ? 'update user-facing docs only when the behavior or setup changes.' : documentation < 75 ? 'keep relevant README/help text in sync if usage or behavior changes.' : 'add concise, task-relevant documentation for new behavior, setup, and notable limitations.',
+      '',
+      '## task',
+      task,
+      '',
+      '## verification and finish',
+      value('testing') < 20 ? 'run a quick, relevant smoke check and report what you could not validate.' : value('testing') < 45 ? 'run the existing tests or checks most relevant to the change; add a focused test if the behavior needs it.' : value('testing') < 75 ? 'run relevant tests, lint, and build checks that the repository already provides; add or update focused tests for important behavior and edge cases.' : 'validate thoroughly with the relevant test suite, lint, and build checks; cover meaningful edge cases and report any unavailable checks.',
+      'inspect the final diff for accidental files, unrelated edits, debug output, secrets, and incomplete TODOs. fix regressions caused by this change.',
+      $('no-placeholders').checked ? 'don’t leave fake controls, dead buttons, placeholder content, or TODO stubs in the delivered change.' : 'if a feature cannot be completed, say so clearly rather than implying a placeholder works.',
+      $('update-docs').checked ? 'update relevant docs if user-visible behavior or setup changed; don’t add docs just to restate the code.' : 'leave documentation untouched unless the task explicitly requires it.',
+      $('report-tradeoffs').checked ? 'in the recap, mention notable trade-offs, assumptions, and checks run.' : 'keep the recap focused on the result and checks run.',
       tokenMode === 'dropbox'
-        ? 'credential source: the private Dropbox file at ' + dropboxPath + '. retrieve it only through an authorized connected Dropbox integration. if you cannot access it, stop and tell me; do not ask me to paste the secret. never print, log, or commit its contents. tell me immediately when you no longer need it so i can revoke it; do not claim to revoke it yourself.'
-        : 'never print, log, commit, or expose credentials in output or source code. use a provided credential only for this task and only with the requested repo. tell me immediately when you are done using it so i can revoke it; do not claim to revoke it yourself unless you actually have authorized access to do so.',
-      'run the relevant checks and fix anything your changes break.',
+        ? 'credential source: the private Dropbox file at ' + dropboxPath + '. retrieve it only through an authorized connected Dropbox integration, never through a public share link. the file must not be public or set to anyone-with-the-link. if access is unavailable, stop; do not ask me to paste the secret. never print, log, commit, or expose its contents.'
+        : 'use any provided GitHub credential only for this task and this repository. never print, log, commit, or expose it in output, source code, or diagnostics.',
+      'do not remind me to revoke the token or delete the Dropbox file; the website provides that cleanup reminder.',
+      commit ? 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific message. do not push.' : 'do not commit or push; leave the finished changes ready for review.',
       '',
-      'once you have finished this setup, do this task: ' + task
+      'when finished, give me a short, plain-language recap: what changed, which checks ran, and anything still blocked.'
     ];
-    if (commit) lines.push('when the task is done and checks pass, commit the changes on the current branch with a short, specific message. don’t push unless i ask.');
-    else lines.push('don’t commit or push; leave the changes ready for review.');
-    lines.push('', 'when you’re done, give me a short, plain-language recap and mention the checks you ran.');
-    if (token && tokenMode === 'inline') {
-      lines.splice(2, 0,
-        'temporary github token (sensitive; use only for this task): ' + token,
-        'tell me immediately when you no longer need this token so i can revoke it; do not claim to revoke it yourself.'
-      );
-    }
+    if (token && tokenMode === 'inline') lines.splice(9, 0, 'temporary GitHub token (sensitive; use only for this task): ' + token);
     return lines.join('\n');
   };
   const render = () => {
