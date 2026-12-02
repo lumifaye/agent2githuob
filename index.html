@@ -141,12 +141,22 @@
             <textarea id="task" placeholder="e.g. add a compact command palette with keyboard shortcuts">add a compact command palette with keyboard shortcuts</textarea>
           </div>
           <div class="field">
-            <div class="label-row"><label for="token">github token <span style="color:#9b9f95;font-weight:450">· included if entered</span></label><span class="tiny-note" style="color:#a35c32">visible in prompt preview</span></div>
-            <div class="token-wrap">
-              <input id="token" type="password" placeholder="ghp_••••••••••••••••••••" autocomplete="off" spellcheck="false" aria-describedby="token-help">
-              <div class="token-actions"><button id="toggle-token" class="text-btn" type="button">show</button><button id="clear-token" class="text-btn" type="button">clear</button></div>
+            <div class="label-row"><label for="token">github token <span style="color:#9b9f95;font-weight:450">· choose how to handle it</span></label><span class="tiny-note" style="color:#a35c32">inline mode exposes it</span></div>
+            <div class="mode-switch" role="radiogroup" aria-label="Token handling">
+              <label><input type="radio" name="token-mode" value="inline" checked><span>include in prompt</span></label>
+              <label><input type="radio" name="token-mode" value="dropbox"><span>Dropbox reference</span></label>
             </div>
-            <div id="token-help" class="token-foot" style="color:#9a633d"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V4.8a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Heads up: entering a token puts the secret in the prompt preview and clipboard. Anyone with access to that chat may see it. This page doesn’t send or save it. Use a short-lived, least-privilege token, then revoke it yourself immediately after the agent is done—this page can’t revoke it for you.</span></div>
+            <div id="inline-mode">
+              <div class="token-wrap">
+                <input id="token" type="password" placeholder="ghp_••••••••••••••••••••" autocomplete="off" spellcheck="false" aria-describedby="token-help">
+                <div class="token-actions"><button id="toggle-token" class="text-btn" type="button">show</button><button id="clear-token" class="text-btn" type="button">clear</button></div>
+              </div>
+              <div id="token-help" class="token-foot" style="color:#9a633d"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V4.8a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>Inline mode puts the secret in the prompt preview and clipboard. It may remain in chat history; revoke it yourself immediately after use. This page cannot revoke it.</span></div>
+            </div>
+            <div id="dropbox-mode" class="dropbox-mode">
+              <input id="dropbox-path" type="text" placeholder="Private Dropbox path, e.g. /private/repo-token.txt" autocomplete="off" spellcheck="false">
+              <div class="dropbox-warning"><strong>This page does not upload your token.</strong> Store it yourself in a private, access-limited Dropbox file, then enter its path here. Dropbox is file storage, not a secrets manager, so this is not guaranteed secure. It can keep the token out of chat if the file is private; check sharing permissions and revoke the GitHub token after use. The prompt will ask Arena to retrieve it only if Dropbox access is connected and authorized.</div>
+            </div>
             <div class="token-state" id="token-state" aria-live="polite"></div>
           </div>
 
@@ -176,6 +186,30 @@
               <input id="initiative" type="range" min="0" max="100" value="48" aria-label="Agent initiative">
               <div class="range-ends"><span>ask first</span><span>take the lead</span></div>
               <div class="slider-hint">How far it should go before checking back with you.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="testing">test thoroughness</label><output class="slider-value" id="testing-out">solid</output></div>
+              <input id="testing" type="range" min="0" max="100" value="58" aria-label="Test thoroughness">
+              <div class="range-ends"><span>smoke check</span><span>deep coverage</span></div>
+              <div class="slider-hint">How much validation to add or run for the change.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="scope">scope control</label><output class="slider-value" id="scope-out">focused</output></div>
+              <input id="scope" type="range" min="0" max="100" value="72" aria-label="Scope control">
+              <div class="range-ends"><span>small task only</span><span>related cleanup</span></div>
+              <div class="slider-hint">Keep work focused or allow nearby improvements.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="accessibility">accessibility</label><output class="slider-value" id="accessibility-out">built in</output></div>
+              <input id="accessibility" type="range" min="0" max="100" value="65" aria-label="Accessibility priority">
+              <div class="range-ends"><span>basics</span><span>extra polish</span></div>
+              <div class="slider-hint">How much extra accessibility review to prioritize.</div>
+            </div>
+            <div class="slider">
+              <div class="label-row"><label class="slider-label" for="performance">performance focus</label><output class="slider-value" id="performance-out">sensible</output></div>
+              <input id="performance" type="range" min="0" max="100" value="43" aria-label="Performance focus">
+              <div class="range-ends"><span>keep it simple</span><span>optimize more</span></div>
+              <div class="slider-hint">Balance straightforward code with performance work.</div>
             </div>
           </div>
           <div class="commit-row">
@@ -207,7 +241,11 @@
     'ui-vibe': { out: 'ui-vibe-out', names: ['minimal', 'understated', 'balanced', 'expressive', 'full vibes'] },
     comments: { out: 'comments-out', names: ['almost none', 'very light', 'light', 'some', 'frequent'] },
     brevity: { out: 'brevity-out', names: ['ultra short', 'short', 'short', 'medium', 'detailed'] },
-    initiative: { out: 'initiative-out', names: ['ask first', 'careful', 'steady', 'proactive', 'take the lead'] }
+    initiative: { out: 'initiative-out', names: ['ask first', 'careful', 'steady', 'proactive', 'take the lead'] },
+    testing: { out: 'testing-out', names: ['smoke only', 'basic', 'solid', 'thorough', 'deep'] },
+    scope: { out: 'scope-out', names: ['tight', 'focused', 'focused', 'some cleanup', 'broader'] },
+    accessibility: { out: 'accessibility-out', names: ['basics', 'consider', 'built in', 'prioritize', 'high priority'] },
+    performance: { out: 'performance-out', names: ['simple', 'sensible', 'sensible', 'optimize', 'high focus'] }
   };
   const selectedName = (value, names) => names[Math.min(names.length - 1, Math.floor(Number(value) / 21))];
   const vibeText = (value) => {
@@ -235,29 +273,41 @@
     const repo = $('repo').value.trim();
     const task = $('task').value.trim() || '[describe the task]';
     const token = $('token').value.trim();
+    const tokenMode = document.querySelector('input[name="token-mode"]:checked').value;
+    const dropboxPath = $('dropbox-path').value.trim() || '[private Dropbox file path]';
     const uiValue = +$('ui-vibe').value;
     const commentValue = +$('comments').value;
     const brevityValue = +$('brevity').value;
     const initiativeValue = +$('initiative').value;
+    const testingValue = +$('testing').value;
+    const scopeValue = +$('scope').value;
+    const accessibilityValue = +$('accessibility').value;
+    const performanceValue = +$('performance').value;
     const commit = $('commit').checked;
     const lines = [
       'hey — please take care of this in ' + (repo || '[owner/repo]') + '.',
-      '',
-      'task: ' + task,
       '',
       'first, take a quick look at the existing code and follow the repo’s patterns. keep the change focused, idiomatic, and easy to maintain. skip generic filler and unnecessary abstractions; don’t try to disguise authorship.',
       vibeText(uiValue),
       commentText(commentValue),
       'keep your update ' + (brevityValue < 18 ? 'very short' : brevityValue < 42 ? 'short' : brevityValue < 66 ? 'clear and fairly concise' : brevityValue < 86 ? 'clear, with enough detail to follow your choices' : 'thorough but easy to scan') + '.',
       initiativeText(initiativeValue),
+      testingValue < 20 ? 'run the quickest relevant smoke checks; avoid adding tests unless needed.' : testingValue < 45 ? 'run relevant existing tests and add a focused test if the change needs one.' : testingValue < 75 ? 'run relevant tests and add coverage for important behavior and edge cases.' : 'validate thoroughly: cover edge cases, run the relevant suite, and report any limits.',
+      scopeValue < 25 ? 'stay strictly within the requested task; skip unrelated cleanup.' : scopeValue < 55 ? 'keep scope tight and avoid drive-by refactors.' : scopeValue < 82 ? 'include small adjacent improvements only when they directly support the task.' : 'you may make nearby cleanup improvements when they clearly help; call them out in the recap.',
+      accessibilityValue < 25 ? 'meet basic accessibility expectations for changed UI.' : accessibilityValue < 55 ? 'check keyboard use, labels, and readable contrast in changed UI.' : accessibilityValue < 82 ? 'prioritize keyboard access, semantic markup, labels, focus states, and contrast.' : 'give accessibility extra attention; review keyboard and screen-reader flow, semantics, focus, and contrast.',
+      performanceValue < 25 ? 'prefer the simplest clear implementation; avoid premature optimization.' : performanceValue < 55 ? 'keep performance sensible without adding complexity.' : performanceValue < 82 ? 'watch for avoidable work, heavy assets, or unnecessary re-renders.' : 'prioritize performance; look for measurable bottlenecks and keep solutions maintainable.',
       '',
-      'never print, log, commit, or expose credentials in output or source code. use a provided credential only for this task and only with the requested repo. tell me immediately when you are done using it so i can revoke it; do not claim to revoke it yourself unless you actually have authorized access to do so.',
-      'run the relevant checks and fix anything your changes break.'
+      tokenMode === 'dropbox'
+        ? 'credential source: the private Dropbox file at ' + dropboxPath + '. retrieve it only through an authorized connected Dropbox integration. if you cannot access it, stop and tell me; do not ask me to paste the secret. never print, log, or commit its contents. tell me immediately when you no longer need it so i can revoke it; do not claim to revoke it yourself.'
+        : 'never print, log, commit, or expose credentials in output or source code. use a provided credential only for this task and only with the requested repo. tell me immediately when you are done using it so i can revoke it; do not claim to revoke it yourself unless you actually have authorized access to do so.',
+      'run the relevant checks and fix anything your changes break.',
+      '',
+      'once you have finished this setup, do this task: ' + task
     ];
     if (commit) lines.push('when the task is done and checks pass, commit the changes on the current branch with a short, specific message. don’t push unless i ask.');
     else lines.push('don’t commit or push; leave the changes ready for review.');
     lines.push('', 'when you’re done, give me a short, plain-language recap and mention the checks you ran.');
-    if (token) {
+    if (token && tokenMode === 'inline') {
       lines.splice(2, 0,
         'temporary github token (sensitive; use only for this task): ' + token,
         'tell me immediately when you no longer need this token so i can revoke it; do not claim to revoke it yourself.'
@@ -275,7 +325,14 @@
     $('prompt').textContent = makePrompt();
   };
   Object.keys(sliders).forEach((id) => $(id).addEventListener('input', render));
-  ['repo', 'task', 'commit'].forEach((id) => $(id).addEventListener('input', render));
+  ['repo', 'task', 'commit', 'dropbox-path'].forEach((id) => $(id).addEventListener('input', render));
+  document.querySelectorAll('input[name="token-mode"]').forEach((input) => input.addEventListener('change', () => {
+    const dropbox = document.querySelector('input[name="token-mode"]:checked').value === 'dropbox';
+    $('inline-mode').style.display = dropbox ? 'none' : 'block';
+    $('dropbox-mode').style.display = dropbox ? 'block' : 'none';
+    $('token-state').textContent = dropbox ? 'Dropbox reference mode: token is not included by this page' : ($('token').value ? '⚠ token will be included in the preview and copied prompt' : '');
+    render();
+  }));
   $('toggle-token').addEventListener('click', () => {
     const field = $('token');
     const reveal = field.type === 'password';
@@ -286,11 +343,13 @@
     $('token').value = '';
     $('token-state').textContent = '';
     $('token').focus();
+    render();
   });
   $('token').addEventListener('input', (event) => {
     const value = event.target.value.trim();
     const state = $('token-state');
     if (!value) state.textContent = '';
+    else if (document.querySelector('input[name="token-mode"]:checked').value === 'dropbox') state.textContent = 'Dropbox reference mode: token is not included by this page';
     else if (/^(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})$/.test(value)) state.textContent = '⚠ token will be included in the preview and copied prompt';
     else state.textContent = '⚠ entered value will be included in the prompt; token format not checked';
     render();
