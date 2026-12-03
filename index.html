@@ -269,7 +269,7 @@
             <label class="check-option"><input id="update-docs" type="checkbox" checked> update docs when behavior changes</label>
             <label class="check-option"><input id="report-tradeoffs" type="checkbox" checked> call out notable trade-offs</label>
             <label class="check-option"><input id="no-placeholders" type="checkbox" checked> no fake controls or TODO stubs</label>
-            <label class="check-option" title="May publish incomplete work when push-after-commit is enabled"><input id="commit-often" type="checkbox"> commit after each file edit</label>
+            <label class="check-option" title="Commits each edited file separately, then pushes it immediately if push-after-commit is enabled"><input id="commit-often" type="checkbox"> commit immediately after each edited file</label>
           </div>
           <div class="commit-row">
             <div class="commit-copy"><span class="commit-icon"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M8 2 5.5 4.5M8 2l2.5 2.5M3 9v3a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>commit after every task</strong><span>small, clear commit on the current branch</span></div></div>
@@ -371,8 +371,8 @@
       ? 'do not commit or push; leave the finished changes ready for review.'
       : commitOften
         ? push
-          ? 'after each file is fully edited and its relevant checks pass, make a separate, focused, lowercase commit for that file and push it immediately to the same github branch. do not commit known-broken or incomplete work, include unrelated files, or force-push. if a push is rejected, stop and report it. after final validation, commit and push any remaining changed files without making an empty commit.'
-          : 'after each file is fully edited and its relevant checks pass, make a separate, focused, lowercase commit for that file. do not commit known-broken or incomplete work or include unrelated files. do not push. after final validation, commit any remaining changed files without making an empty commit.'
+          ? 'immediately after saving each changed file, stage only that file, create a separate lowercase commit, then push that commit to the current github branch before editing the next file. do not wait for the whole task or full test suite, and do not batch multiple files into one commit. use a short, specific commit message. never stage unrelated work or force-push. if a commit or push fails, stop and report the exact blocker; never imply it succeeded. after all files are edited, run the full relevant checks; commit and push any follow-up file fixes the same way.'
+          : 'immediately after saving each changed file, stage only that file and create a separate lowercase commit before editing the next file. do not wait for the whole task or full test suite, and do not batch multiple files into one commit. use a short, specific commit message. never stage unrelated work. after all files are edited, run the full relevant checks and commit follow-up file fixes the same way. do not push.'
         : push
           ? 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message, then push that commit to the same github branch. push after every commit, never force-push, and stop to report any push rejection or conflict instead of overwriting remote work.'
           : 'when the task is complete and checks pass, make one focused commit on the current branch with a short, specific, lowercase message. do not push.';
@@ -404,6 +404,12 @@
       responsive < 20 ? 'preserve the existing responsive behavior; don’t introduce layout regressions.' : responsive < 45 ? 'check that changed layouts remain usable at narrow and wide viewport sizes.' : responsive < 75 ? 'make changed ui work well on mobile and desktop, including long content and touch targets.' : 'review narrow, medium, and wide layouts; handle overflow, touch targets, and reduced-motion preferences where relevant.',
       documentation < 20 ? 'avoid documentation changes unless the request requires them.' : documentation < 45 ? 'update user-facing docs only when the behavior or setup changes.' : documentation < 75 ? 'keep relevant readme/help text in sync if usage or behavior changes.' : 'add concise, task-relevant documentation for new behavior, setup, and notable limitations.',
       '',
+      '## commit and push cadence',
+      commitPolicy,
+      commit && commitOften
+        ? 'follow this literally: save one file, immediately stage only that file, commit it, and push that commit now if push-after-commit is enabled. finish this sequence before opening or editing the next file. do not wait for checks on the whole task, do not batch files, and do not postpone commits until the end. use a short lowercase message. after all edits, run the full checks; make another separate commit and immediate push for each file you fix. never stage unrelated work or force-push. if git lacks write or push access, or any command fails, stop and state the exact blocker instead of claiming success.'
+        : 'do not create extra per-file commits unless the selected cadence above asks for them.',
+      '',
       '## task',
       task,
       '',
@@ -419,7 +425,6 @@
           ? 'use arena’s connected github integration for this repository. if the integration is unavailable or lacks access, stop and tell me; do not fall back to a pasted token. never expose credentials in output, source code, or diagnostics.'
           : 'use any provided github credential only for this task and this repository. never print, log, commit, or expose it in output, source code, or diagnostics.',
       'do not remind me to revoke the token or delete the dropbox file; the website provides that cleanup reminder.',
-      commitPolicy,
       '',
       'when finished, give me a short, plain-language recap: what changed, which checks ran, and anything still blocked.'
     ];
